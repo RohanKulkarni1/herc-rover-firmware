@@ -647,7 +647,7 @@ void appendModeLog(Mode mode) {
   } else if (mode == MODE_DRIVE) {
     f.print("CO2,");
     f.print("N/A,N/A,N/A,N/A,N/A,");
-    if (co2Status == "OK" || co2Status == "HOLDING") {
+     if (co2DataValid(co2Status)) {
       f.print(co2ppm);
       f.print(",");
       f.print(temperatureC, 1);
@@ -719,7 +719,8 @@ void setupCO2Sensor() {
 
 
   co2SensorOK = true;
-  co2Status = "WARMING UP";
+  co2Status = CO2_WARMING_UP;
+  co2ErrorCode = 0;
   lastCO2Read = millis();
   Serial.println("SCD4x CO2 sensor initialized on Wire1 (SDA=17, SCL=16)");
 }
@@ -752,7 +753,8 @@ void readCO2Sensor() {
     error = scd4x.readMeasurement(co2ppm, temperatureC, humidityRH);
     if (error) {
       errorToString(error, errorMessage, sizeof(errorMessage));
-      co2Status = String("READ ERR: ") + errorMessage;
+      co2Status = CO2_ERR_START;
+      co2ErrorCode = error;
       Serial.print("SCD4x readMeasurement error: ");
       Serial.println(errorMessage);
       return;

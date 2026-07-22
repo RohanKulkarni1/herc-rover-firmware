@@ -208,7 +208,42 @@ bool co2SensorOK = false;
 uint16_t co2ppm = 0;
 float temperatureC = 0.0;
 float humidityRH = 0.0;
-String co2Status = "NOT READY";
+// CO2 sensor status.
+// Previously an Arduino String rebuilt on every error. String concatenation
+// heap-allocates, and this path can fire every CO2_INTERVAL_MS for the length
+// of a run, so a long mission risked heap fragmentation. An enum plus the raw
+// Sensirion error code carries the same information with no allocation and no
+// string comparison in the logging path.
+enum Co2Status : uint8_t {
+  CO2_NOT_READY,
+  CO2_WARMING_UP,
+  CO2_OK,
+  CO2_HOLDING,
+  CO2_ERR_START,
+  CO2_ERR_READY,
+  CO2_ERR_READ
+};
+
+Co2Status co2Status = CO2_NOT_READY;
+uint16_t co2ErrorCode = 0;   // last Sensirion error code, 0 = none
+
+static const char* co2StatusToString(Co2Status status) {
+  switch (status) {
+    case CO2_NOT_READY:  return "NOT READY";
+    case CO2_WARMING_UP: return "WARMING UP";
+    case CO2_OK:         return "OK";
+    case CO2_HOLDING:    return "HOLDING";
+    case CO2_ERR_START:  return "START ERR";
+    case CO2_ERR_READY:  return "READY ERR";
+    case CO2_ERR_READ:   return "READ ERR";
+    default:             return "UNKNOWN";
+  }
+}
+
+// CO2 readings are only trusted once the sensor has produced a measurement.
+static inline bool co2DataValid(Co2Status status) {
+  return (status == CO2_OK || status == CO2_HOLDING);
+}
 
 
 unsigned long lastCO2Read = 0;
